@@ -1,0 +1,11 @@
+{
+  "db": "build/observability.db",
+  "output": "build/report.md",
+  "price_per_tb": 6.25,
+  "drift_threshold_pct": 30,
+  "budget_usd_monthly": 50,
+  "slo": {
+    "success_rate_min": 0.98,
+    "p95_max_s": 60
+  }
+}

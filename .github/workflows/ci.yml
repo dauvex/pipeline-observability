@@ -1,0 +1,35 @@
+name: ci
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Byte-compile every module
+        run: python -m compileall -q observe demo
+
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Seed the demo database
+        run: python -m demo.seed
+
+      - name: Render the report
+        run: python -m observe.report
+
+      - name: Export the run history
+        run: python -c "import observe.recorder as r, observe.export as e; c=r.connect('build/observability.db'); print(e.write_export(c,'build/runs.csv'))"
