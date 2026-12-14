@@ -77,6 +77,14 @@ Report excerpt:
 - SQLite is single-writer; for many concurrent pipelines, write to Postgres.
 - Synthetic demo data is illustrative, not a benchmark.
 
-## Before publishing
+## License
 
-Add a `LICENSE` and replace the placeholder URL.
+Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md).
+You may read, run, study and modify this code for any noncommercial purpose.
+
+**Commercial use** — deploying it inside a company's production system, shipping it
+as part of paid delivery, or reselling it — requires a separate written license.
+To discuss commercial licensing, open an issue here or reach the maintainer through
+https://github.com/dauvex.
+
+Copyright (c) 2026 Dauvex. All rights not expressly granted are reserved.
