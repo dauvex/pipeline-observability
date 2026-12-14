@@ -1,0 +1,5 @@
+GitHub description (<=120 chars):
+Pipeline health report: success rate, p50/p95, volume drift, and scan cost from run history.
+
+Topics (comma separated):
+data-engineering observability monitoring python sqlite cost-optimization reporting

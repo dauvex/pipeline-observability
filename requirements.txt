@@ -1,0 +1,2 @@
+# Reference run: no third-party dependencies (Python 3.11+).
+# Optional: pandas/matplotlib if you want PNG charts instead of ASCII trends.

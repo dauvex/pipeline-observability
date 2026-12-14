@@ -1,0 +1,82 @@
+# Pipeline observability — run history, SLO-style metrics, and cost per pipeline
+
+**Problem.** A pipeline that fails silently is worse than one that fails loudly.
+Most small data projects have no run history, so nobody can answer "how often does
+this fail", "what is the p95 runtime", or "what does this cost per month".
+
+**What this repo does.** Records every run into a small SQLite table, computes
+success rate, p50/p95 duration, row-volume drift against a 7-day median, and cost
+from bytes scanned. Renders a Markdown report you can paste into a status update.
+
+## Architecture
+
+![Run history, SLA metrics, drift, cost, Markdown report](assets/architecture.svg)
+
+```
+pipeline run ─► recorder.record()  ─► runs table (sqlite)
+                                        │
+                    ┌───────────────────┼────────────────────┐
+                    ▼                   ▼                    ▼
+              metrics.sla()      metrics.drift()        cost.cost_usd()
+                    └──────────────► report.render() ◄──────┘
+                                          │
+                                  build/report.md
+```
+
+## Stack
+
+- Python 3.11+, stdlib only (`sqlite3`, `statistics`, `datetime`, `unittest`)
+- Cost model is configurable; defaults to BigQuery on-demand at **$6.25 per TB scanned**
+  (verify current pricing before quoting a client)
+- No external dashboard: the report is Markdown, so it lives next to the code
+
+## Quickstart
+
+```bash
+python -m demo.seed              # 21 days of synthetic runs for 2 pipelines
+python -m observe.report         # writes build/report.md
+python -m unittest discover -s tests -v
+```
+
+Report excerpt:
+
+```
+| pipeline | runs | success | p50 | p95 | rows (median) | cost / history |
+|---|---|---|---|---|---|---|
+| partner_feed_hourly  | 63 | 98.4% | 14.0s | 22.0s | 404   | $0.38 |
+| product_price_daily  | 21 | 95.2% | 43.0s | 53.0s | 1,192 | $1.48 |
+```
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `observe/recorder.py` | schema + `record()` context manager |
+| `observe/metrics.py` | success rate, p50/p95, drift vs 7-day median, ASCII sparkline |
+| `observe/cost.py` | bytes → USD, 30-day projection, before/after optimisation |
+| `observe/report.py` | Markdown report with tables and trend block |
+| `demo/seed.py` | deterministic synthetic history (seeded RNG) |
+| `tests/test_metrics.py` | metric and cost arithmetic |
+
+## Design decisions
+
+1. **Percentiles, not averages.** Averages hide the tail that actually pages you.
+   p95 is computed with linear interpolation on the sorted duration list.
+2. **Drift uses a rolling median.** Median resists a single bad day; comparing the
+   latest run to the previous seven flags both drops and spikes.
+3. **Cost is a first-class column.** Storing `bytes_scanned` per run makes a cost
+   review a query, not an archaeology project.
+4. **Report is a file.** No service to keep alive; it renders in a PR, a doc, or a
+   chat message.
+
+## Limitations
+
+- Cost model covers scanned-bytes pricing only; slot/warehouse-time pricing needs a
+  second column (`compute_seconds`) and a rate table.
+- Drift detection is volume-only; row-level schema drift is out of scope.
+- SQLite is single-writer; for many concurrent pipelines, write to Postgres.
+- Synthetic demo data is illustrative, not a benchmark.
+
+## Before publishing
+
+Add a `LICENSE` and replace the placeholder URL.
